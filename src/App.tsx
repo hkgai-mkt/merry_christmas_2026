@@ -2879,6 +2879,7 @@ const CameraPane: React.FC<CameraPaneProps> = ({
   return (
     <aside
       ref={paneRef}
+      data-camera-pip
       className="absolute bottom-6 left-6 z-30 flex h-[150px] w-[200px] items-center justify-center overflow-hidden rounded-xl border border-[#d4af37]/45 bg-[radial-gradient(circle_at_50%_45%,#082319_0%,#03100b_70%,#010604_100%)] shadow-[0_12px_36px_rgba(0,0,0,0.65)] backdrop-blur-md sm:bottom-7 sm:left-8 sm:h-[180px] sm:w-[240px]"
     >
       <div
@@ -3377,6 +3378,97 @@ export default function App() {
     });
   }, []);
 
+  // background music related
+  const mainRef = useRef<HTMLElement | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [musicPlaying, setMusicPlaying] = useState(false);
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+  const hasUnlockedAudioRef = useRef(false);
+  const userPausedRef = useRef(false);
+
+  useEffect(() => {
+    const audio = new Audio(`${import.meta.env.BASE_URL}music/christmas-bgm.mp3`);
+    audio.loop = true;
+    audio.volume = 0.35;
+    audio.preload = 'auto';
+    audioRef.current = audio;
+
+    const onPlay = () => {
+      setMusicPlaying(true);
+      setAutoplayBlocked(false);
+      hasUnlockedAudioRef.current = true;
+    };
+    const onPause = () => setMusicPlaying(false);
+
+    audio.addEventListener('play', onPlay);
+    audio.addEventListener('pause', onPause);
+
+    if (!userPausedRef.current) {
+      void audio.play().catch(() => {
+        setMusicPlaying(false);
+        setAutoplayBlocked(true);
+      });
+    }
+
+    return () => {
+      audio.removeEventListener('play', onPlay);
+      audio.removeEventListener('pause', onPause);
+      audio.pause();
+      audio.src = '';
+      audioRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!autoplayBlocked || userPausedRef.current || hasUnlockedAudioRef.current) return;
+    const mainEl = mainRef.current;
+    if (!mainEl) return;
+
+    const handleMainInteraction = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('[data-camera-pip]')) return;
+
+      const audio = audioRef.current;
+      if (!audio || userPausedRef.current) return;
+
+      void audio
+        .play()
+        .then(() => {
+          hasUnlockedAudioRef.current = true;
+          setAutoplayBlocked(false);
+        })
+        .catch(() => {
+          // Still blocked; keep listening on <main>
+        });
+    };
+
+    mainEl.addEventListener('pointerdown', handleMainInteraction, { passive: true });
+    return () => {
+      mainEl.removeEventListener('pointerdown', handleMainInteraction);
+    };
+  }, [autoplayBlocked]);
+
+  const handleToggleMusic = async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (!audio.paused) {
+      userPausedRef.current = true;
+      audio.pause();
+      setMusicPlaying(false);
+    } else {
+      userPausedRef.current = false;
+      hasUnlockedAudioRef.current = true;
+      setAutoplayBlocked(false);
+      try {
+        await audio.play();
+      } catch {
+        setMusicPlaying(false);
+        setAutoplayBlocked(true);
+      }
+    }
+  };
+
   const handleToggleMode = () => {
     if (focusedId) setFocusedId(null);
     setMode((prev) => (prev === 'assembled' ? 'scattered' : 'assembled'));
@@ -3384,6 +3476,19 @@ export default function App() {
 
   const handleGestureAction = useCallback(
     (gesture: 'fist' | 'open_palm' | 'pinch' | 'victory') => {
+      const audio = audioRef.current;
+      if (audio && audio.paused && !hasUnlockedAudioRef.current && !userPausedRef.current) {
+        void audio
+          .play()
+          .then(() => {
+            hasUnlockedAudioRef.current = true;
+            setAutoplayBlocked(false);
+          })
+          .catch(() => {
+            // Some browsers still require a DOM click/tap before audio.play() succeeds
+          });
+      }
+
       if (gesture === 'fist') {
         setFocusedId(null);
         setMode('assembled');
@@ -3707,10 +3812,14 @@ export default function App() {
     setEditorNotice('已恢復全部 30 張「2. 里程碑」預設紀念拍立得。');
   };
 
+
   return (
     <div className="flex h-screen w-screen flex-row overflow-hidden bg-[#03110c] text-[#f4e4bd] select-none">
       {/* 主場景（全螢幕） */}
-      <main className="relative h-full w-full overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#07251a_0%,#03110c_65%,#010705_100%)]">
+      <main 
+        ref={mainRef}
+        className="relative h-full w-full overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#07251a_0%,#03110c_65%,#010705_100%)]"
+      >
         <SceneErrorBoundary>
           <ChristmasTreeCanvas
             mode={mode}
@@ -3891,6 +4000,23 @@ export default function App() {
           >
             重置視角
           </button>
+
+          <span className="hidden h-4 w-px bg-[#d4af37]/25 sm:inline-block" />
+
+          <button
+            type="button"
+            onClick={() => void handleToggleMusic()}
+            className={`rounded-full px-3.5 py-2 text-[11px] font-medium tracking-wider transition sm:px-4 sm:text-xs ${
+              musicPlaying
+                ? 'bg-[#d4af37] text-[#051a12] shadow-[0_0_16px_rgba(212,175,55,0.4)]'
+                : autoplayBlocked
+                  ? 'border border-[#f2d079] bg-[#0d3828]/90 text-[#f6e3ae]'
+                  : 'text-[#f4e4bd] hover:bg-[#d4af37]/18'
+            }`}
+          >
+            {musicPlaying ? '暫停音樂' : autoplayBlocked ? '點此播放音樂' : '背景音樂'}
+          </button>
+
         </nav>
       </main>
 
