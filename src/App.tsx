@@ -3091,7 +3091,7 @@ const CameraPane: React.FC<CameraPaneProps> = ({
   return (
     <aside
       ref={paneRef}
-      className="relative flex h-full w-[38%] shrink-0 items-center justify-center overflow-hidden border-r border-[#d4af37]/30 bg-[radial-gradient(circle_at_50%_45%,#082319_0%,#03100b_70%,#010604_100%)] lg:w-[40%]"
+      className="absolute bottom-6 left-6 z-30 flex h-[150px] w-[200px] items-center justify-center overflow-hidden rounded-xl border border-[#d4af37]/45 bg-[radial-gradient(circle_at_50%_45%,#082319_0%,#03100b_70%,#010604_100%)] shadow-[0_12px_36px_rgba(0,0,0,0.65)] backdrop-blur-md sm:bottom-7 sm:left-8 sm:h-[180px] sm:w-[240px]"
     >
       <div
         style={videoBoxStyle}
@@ -3115,7 +3115,7 @@ const CameraPane: React.FC<CameraPaneProps> = ({
       </div>
 
       {active && trackingState.status !== 'idle' && (
-        <div className="pointer-events-none absolute left-3 top-3 z-10 flex items-center gap-2 rounded-full border border-[#d4af37]/35 bg-[#04140e]/75 px-3 py-1 text-[11px] tracking-wide text-[#f4e4bd] backdrop-blur-md">
+        <div className="pointer-events-none absolute left-2 top-2 z-10 flex items-center gap-1.5 rounded-full border border-[#d4af37]/35 bg-[#04140e]/75 px-2 py-0.5 text-[10px] tracking-wide text-[#f4e4bd] backdrop-blur-md">
           <span
             className={`inline-block h-1.5 w-1.5 rounded-full ${
               trackingState.status === 'loading'
@@ -3145,7 +3145,7 @@ const CameraPane: React.FC<CameraPaneProps> = ({
             type="button"
             disabled={loading}
             onClick={() => void startCamera()}
-            className="flex items-center gap-2.5 rounded-full border border-[#d4af37]/65 bg-[#072319]/80 px-6 py-3 text-xs font-medium tracking-[0.14em] text-[#f5e3b3] shadow-[0_0_24px_rgba(212,175,55,0.18)] backdrop-blur-md transition hover:border-[#f0cf78] hover:bg-[#0d3828]/90 disabled:opacity-60 sm:text-sm"
+            className="flex items-center gap-2.5 rounded-full border border-[#d4af37]/65 bg-[#072319]/80 px-3.5 py-2 text-[11px] font-medium tracking-[0.14em] text-[#f5e3b3] shadow-[0_0_24px_rgba(212,175,55,0.18)] backdrop-blur-md transition hover:border-[#f0cf78] hover:bg-[#0d3828]/90 disabled:opacity-60"
           >
             <svg
               viewBox="0 0 24 24"
@@ -3176,12 +3176,12 @@ const CameraPane: React.FC<CameraPaneProps> = ({
       )}
 
       {active && (
-        <div className="absolute bottom-3 right-3 z-20 flex items-center gap-2">
+        <div className="absolute bottom-2 right-2 z-20 flex items-center gap-1.5">
           <button
             type="button"
             onClick={handleCycleAspect}
             title="切換畫幅比例"
-            className="rounded-full border border-[#d4af37]/50 bg-[#04140e]/78 px-3.5 py-2 text-[11px] font-medium tracking-wider text-[#f4e4bd] backdrop-blur-md transition hover:border-[#f2d079] hover:bg-[#0b3123]/90"
+            className="rounded-full border border-[#d4af37]/50 bg-[#04140e]/78 px-2.5 py-1 text-[10px] font-medium tracking-wider text-[#f4e4bd] backdrop-blur-md transition hover:border-[#f2d079] hover:bg-[#0b3123]/90"
           >
             畫幅 {ASPECT_LABELS[aspectMode]}
           </button>
@@ -3189,7 +3189,7 @@ const CameraPane: React.FC<CameraPaneProps> = ({
             type="button"
             onClick={stopStream}
             title="關閉攝像頭"
-            className="rounded-full border border-[#d4af37]/50 bg-[#04140e]/78 px-3.5 py-2 text-[11px] font-medium tracking-wider text-[#f4e4bd] backdrop-blur-md transition hover:border-red-300/70 hover:bg-red-950/60 hover:text-red-100"
+            className="rounded-full border border-[#d4af37]/50 bg-[#04140e]/78 px-2.5 py-1 text-[10px] font-medium tracking-wider text-[#f4e4bd] backdrop-blur-md transition hover:border-red-300/70 hover:bg-red-950/60 hover:text-red-100"
           >
             關閉
           </button>
@@ -3921,15 +3921,8 @@ export default function App() {
 
   return (
     <div className="flex h-screen w-screen flex-row overflow-hidden bg-[#03110c] text-[#f4e4bd] select-none">
-      {/* 左側：攝像頭區域 */}
-      <CameraPane
-        onGestureStateChange={setGestureUi}
-        onGestureAction={handleGestureAction}
-        onHandOrbit={handleHandOrbit}
-      />
-
-      {/* 右側：3D 聖誕樹主場景 */}
-      <main className="relative h-full min-w-0 flex-1 overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#07251a_0%,#03110c_65%,#010705_100%)]">
+      {/* 主場景（全螢幕） */}
+      <main className="relative h-full w-full overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#07251a_0%,#03110c_65%,#010705_100%)]">
         <SceneErrorBoundary>
           <ChristmasTreeCanvas
             mode={mode}
@@ -3942,6 +3935,13 @@ export default function App() {
             gestureCommand={gestureCommand}
           />
         </SceneErrorBoundary>
+
+        {/* 左下角子母畫面（PiP）攝像頭 */}
+        <CameraPane
+          onGestureStateChange={setGestureUi}
+          onGestureAction={handleGestureAction}
+          onHandOrbit={handleHandOrbit}
+        />
 
         {/* 暗金雙線裝飾邊框 */}
         <div className="pointer-events-none absolute inset-2.5 rounded-sm border border-[#d4af37]/30 sm:inset-3.5">
